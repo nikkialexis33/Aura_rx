@@ -167,7 +167,7 @@ function ShareView() {
 
   useEffect(() => {
     loadSharedResume();
-  }, [shareId, loadSharedResume]);
+  }, [shareId]);
 
   const loadSharedResume = async () => {
     try {

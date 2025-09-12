@@ -228,12 +228,6 @@ function VoiceCoachDrawer({ isOpen, onClose, isListening }) {
   } = useVoice();
 
   useEffect(() => {
-    if (isOpen && !coachingData) {
-      loadCoachingData();
-    }
-  }, [isOpen, coachingData, loadCoachingData]);
-
-  useEffect(() => {
     if (lastTranscript) {
       setStatus(`Last command: "${lastTranscript}"`);
       setStatusType('success');
@@ -266,6 +260,12 @@ function VoiceCoachDrawer({ isOpen, onClose, isListening }) {
       });
     }
   };
+
+  useEffect(() => {
+    if (isOpen && !coachingData) {
+      loadCoachingData();
+    }
+  }, [isOpen, coachingData]);
 
   const handleVoiceToggle = () => {
     if (isListening) {
