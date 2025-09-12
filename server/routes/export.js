@@ -1,7 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const puppeteer = require('puppeteer');
-const { PDFDocument, rgb } = require('pdf-lib');
+const { PDFDocument, rgb, StandardFonts } = require('pdf-lib');
 
 // Export resume as PDF
 router.post('/pdf', async (req, res) => {
@@ -12,40 +11,148 @@ router.post('/pdf', async (req, res) => {
       return res.status(400).json({ error: 'Resume data is required' });
     }
     
-    // Generate HTML content for the resume
-    const htmlContent = generateResumeHTML(resumeData, template);
+    // Create a simple PDF document using pdf-lib
+    const pdfDoc = await PDFDocument.create();
+    const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+    const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
     
-    // Launch puppeteer to generate PDF
-    const browser = await puppeteer.launch({
-      headless: 'new',
-      args: ['--no-sandbox', '--disable-setuid-sandbox']
+    // Page dimensions
+    const pageWidth = format === 'a4' ? 595 : 612;
+    const pageHeight = format === 'a4' ? 842 : 792;
+    const margin = 50;
+    const contentWidth = pageWidth - (margin * 2);
+    
+    const page = pdfDoc.addPage([pageWidth, pageHeight]);
+    let yPosition = pageHeight - margin;
+    const lineHeight = 20;
+    
+    // Helper function to add text
+    const addText = (text, options = {}) => {
+      const fontSize = options.fontSize || 12;
+      const textFont = options.bold ? boldFont : font;
+      const color = options.color || rgb(0, 0, 0);
+      
+      page.drawText(text, {
+        x: margin + (options.indent || 0),
+        y: yPosition,
+        size: fontSize,
+        font: textFont,
+        color: color,
+      });
+      
+      yPosition -= (options.lineHeight || lineHeight);
+    };
+    
+    // Add resume content
+    const { personalInfo, experience, education, skills } = resumeData;
+    
+    // Header - Name
+    addText(personalInfo.fullName || 'Resume', { 
+      fontSize: 24, 
+      bold: true, 
+      lineHeight: 30 
     });
     
-    const page = await browser.newPage();
+    // Contact Info
+    const contactInfo = [
+      personalInfo.email,
+      personalInfo.phone,
+      personalInfo.address
+    ].filter(Boolean).join(' | ');
     
-    // Set page size based on format
-    const pageFormat = format === 'a4' ? 'A4' : 'Letter';
+    if (contactInfo) {
+      addText(contactInfo, { fontSize: 10, lineHeight: 15 });
+    }
     
-    await page.setContent(htmlContent, { 
-      waitUntil: 'networkidle0' 
-    });
+    yPosition -= 10; // Extra space
     
-    const pdfBuffer = await page.pdf({
-      format: pageFormat,
-      margin: {
-        top: '0.5in',
-        right: '0.5in',
-        bottom: '0.5in',
-        left: '0.5in'
-      },
-      printBackground: true
-    });
+    // Summary
+    if (personalInfo.summary) {
+      addText('PROFESSIONAL SUMMARY', { fontSize: 14, bold: true, lineHeight: 25 });
+      
+      // Wrap text for summary
+      const summaryWords = personalInfo.summary.split(' ');
+      let currentLine = '';
+      const maxWidth = contentWidth - 20;
+      
+      for (const word of summaryWords) {
+        const testLine = currentLine + (currentLine ? ' ' : '') + word;
+        const textWidth = font.widthOfTextAtSize(testLine, 11);
+        
+        if (textWidth > maxWidth && currentLine) {
+          addText(currentLine, { fontSize: 11 });
+          currentLine = word;
+        } else {
+          currentLine = testLine;
+        }
+      }
+      
+      if (currentLine) {
+        addText(currentLine, { fontSize: 11 });
+      }
+      
+      yPosition -= 10;
+    }
     
-    await browser.close();
+    // Experience
+    if (experience && experience.length > 0) {
+      addText('EXPERIENCE', { fontSize: 14, bold: true, lineHeight: 25 });
+      
+      experience.forEach((job) => {
+        if (yPosition < 100) {
+          // Add new page if needed
+          const newPage = pdfDoc.addPage([pageWidth, pageHeight]);
+          yPosition = pageHeight - margin;
+        }
+        
+        addText(job.company || '', { fontSize: 12, bold: true });
+        addText(`${job.position || ''} | ${job.startDate || ''} - ${job.current ? 'Present' : job.endDate || ''}`, { 
+          fontSize: 10, 
+          indent: 20 
+        });
+        
+        if (job.bullets && job.bullets.length > 0) {
+          job.bullets.forEach((bullet) => {
+            if (bullet.trim()) {
+              addText(`• ${bullet}`, { fontSize: 10, indent: 20 });
+            }
+          });
+        }
+        
+        yPosition -= 5; // Space between jobs
+      });
+    }
+    
+    // Education
+    if (education && education.length > 0) {
+      yPosition -= 5;
+      addText('EDUCATION', { fontSize: 14, bold: true, lineHeight: 25 });
+      
+      education.forEach((edu) => {
+        addText(edu.institution || '', { fontSize: 12, bold: true });
+        addText(`${edu.degree || ''} in ${edu.field || ''} | ${edu.startDate || ''} - ${edu.endDate || 'Present'}`, { 
+          fontSize: 10, 
+          indent: 20 
+        });
+        
+        if (edu.gpa) {
+          addText(`GPA: ${edu.gpa}`, { fontSize: 10, indent: 20 });
+        }
+      });
+    }
+    
+    // Skills
+    if (skills && skills.length > 0) {
+      yPosition -= 5;
+      addText('SKILLS', { fontSize: 14, bold: true, lineHeight: 25 });
+      addText(skills.join(', '), { fontSize: 11, indent: 20 });
+    }
+    
+    const pdfBytes = await pdfDoc.save();
     
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="resume-${template}.pdf"`);
-    res.send(pdfBuffer);
+    res.send(Buffer.from(pdfBytes));
     
   } catch (error) {
     console.error('PDF export error:', error);

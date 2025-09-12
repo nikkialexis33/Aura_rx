@@ -205,14 +205,6 @@ const SkillLevel = styled.div`
   }
 `;
 
-const ContactItem = styled.div`
-  display: flex;
-  align-items: center;
-  margin-bottom: 8px;
-  font-size: 13px;
-  color: #4a5568;
-`;
-
 const EducationItem = styled.div`
   margin-bottom: 12px;
 `;

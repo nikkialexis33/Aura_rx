@@ -139,8 +139,7 @@ const CompactTemplate = ({ resumeData }) => {
   const { personalInfo, experience, education, skills, projects, achievements } = resumeData;
 
   // Split sections into two columns for better space utilization
-  const leftSections = [experience, projects];
-  const rightSections = [education, skills, achievements];
+  // Note: Currently using simple layout, can be enhanced later
 
   return (
     <TemplateContainer role="main" aria-label="Resume content">

@@ -231,7 +231,7 @@ function VoiceCoachDrawer({ isOpen, onClose, isListening }) {
     if (isOpen && !coachingData) {
       loadCoachingData();
     }
-  }, [isOpen]);
+  }, [isOpen, coachingData, loadCoachingData]);
 
   useEffect(() => {
     if (lastTranscript) {

@@ -53,7 +53,7 @@ export function useVoice() {
         recognitionRef.current.abort();
       }
     };
-  }, []);
+  }, [handleVoiceCommand]);
 
   const startListening = useCallback(() => {
     if (recognitionRef.current && !isListening) {

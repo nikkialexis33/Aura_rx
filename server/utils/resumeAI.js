@@ -2,12 +2,24 @@ const OpenAI = require('openai');
 
 class ResumeAI {
   constructor() {
-    this.openai = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-    });
+    this.openai = null;
+  }
+
+  getClient() {
+    if (!this.openai && process.env.OPENAI_API_KEY) {
+      this.openai = new OpenAI({
+        apiKey: process.env.OPENAI_API_KEY,
+      });
+    }
+    return this.openai;
   }
 
   async evaluateResume(resumeData) {
+    const client = this.getClient();
+    if (!client) {
+      throw new Error('OpenAI API key not configured');
+    }
+
     try {
       const prompt = `Please evaluate this resume and provide detailed feedback:
 
@@ -34,7 +46,7 @@ Provide feedback in this JSON format:
   }
 }`;
 
-      const response = await this.openai.chat.completions.create({
+      const response = await client.chat.completions.create({
         model: "gpt-3.5-turbo",
         messages: [
           {
@@ -58,6 +70,11 @@ Provide feedback in this JSON format:
   }
 
   async rewriteBullet(bullet, context = '') {
+    const client = this.getClient();
+    if (!client) {
+      throw new Error('OpenAI API key not configured');
+    }
+
     try {
       const prompt = `Rewrite this resume bullet point to be more impactful and ATS-friendly:
 
@@ -76,7 +93,7 @@ Provide response in JSON format:
   "explanation": "Changed passive voice to active, added specific metrics..."
 }`;
 
-      const response = await this.openai.chat.completions.create({
+      const response = await client.chat.completions.create({
         model: "gpt-3.5-turbo",
         messages: [
           {
@@ -100,6 +117,11 @@ Provide response in JSON format:
   }
 
   async rewriteField(field, content, tone = 'professional') {
+    const client = this.getClient();
+    if (!client) {
+      throw new Error('OpenAI API key not configured');
+    }
+
     try {
       const prompt = `Rewrite this resume ${field} with a ${tone} tone:
 
@@ -117,7 +139,7 @@ Provide response in JSON format:
   "explanation": "Enhanced with specific metrics and stronger language..."
 }`;
 
-      const response = await this.openai.chat.completions.create({
+      const response = await client.chat.completions.create({
         model: "gpt-3.5-turbo",
         messages: [
           {
@@ -141,6 +163,26 @@ Provide response in JSON format:
   }
 
   async generateVoiceCoachFeedback(section, content) {
+    const client = this.getClient();
+    if (!client) {
+      // Return mock data if no API key
+      return {
+        tips: [
+          "Speak clearly and at a moderate pace",
+          "Emphasize key achievements with confident tone",
+          "Practice technical terms beforehand",
+          "Use active voice when describing accomplishments"
+        ],
+        practicePoints: [
+          "Work on smooth transitions between sections",
+          "Practice pronouncing company and technology names",
+          "Focus on conveying enthusiasm for your work",
+          "Prepare elevator pitch from your summary"
+        ],
+        tone: "confident and professional"
+      };
+    }
+
     try {
       const prompt = `As a voice coach, provide speaking advice for this resume section:
 
@@ -154,7 +196,7 @@ Provide voice coaching tips in JSON format:
   "tone": "confident and enthusiastic"
 }`;
 
-      const response = await this.openai.chat.completions.create({
+      const response = await client.chat.completions.create({
         model: "gpt-3.5-turbo",
         messages: [
           {
