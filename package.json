@@ -1,0 +1,25 @@
+{
+  "name": "aura-rx-resume",
+  "version": "1.0.0",
+  "description": "AI-powered resume builder with voice coaching and multiple templates",
+  "main": "server/index.js",
+  "scripts": {
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "server": "nodemon server/index.js",
+    "client": "cd client && npm start",
+    "build": "cd client && npm run build",
+    "test": "npm run test:client && npm run test:server",
+    "test:client": "cd client && npm test -- --watchAll=false",
+    "test:server": "cd server && npm test",
+    "install:all": "npm install && cd client && npm install && cd ../server && npm install"
+  },
+  "dependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "keywords": ["resume", "ai", "voice", "pdf", "templates"],
+  "author": "Aura RX",
+  "license": "MIT"
+}
